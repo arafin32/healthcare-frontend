@@ -1,96 +1,190 @@
 // src/pages/patient/AppointmentsPage.js
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { getMyAppointments, cancelAppointment } from '../../api/appointments';
+import { 
+  Calendar, 
+  Clock, 
+  CheckCircle2, 
+  XCircle, 
+  ClipboardList, 
+  ChevronRight,
+  Plus,
+  MoreVertical,
+  X,
+  FileText,
+  Loader2,
+  CalendarDays,
+  Stethoscope,
+  AlertCircle
+} from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
+import { Avatar, AvatarFallback } from '../../components/ui/Avatar';
 
-const TABS = ['all','pending','confirmed','completed','cancelled'];
-const fmtDate = d => new Date(d).toLocaleDateString('en-US',{weekday:'short',month:'long',day:'numeric',year:'numeric'});
+const TABS = ['all', 'pending', 'confirmed', 'completed', 'cancelled'];
+const fmtDate = d => new Date(d).toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' });
 
 export default function AppointmentsPage() {
-  const { user }           = useAuth();
-  const navigate           = useNavigate();
-  const [tab,  setTab]     = useState('all');
-  const [apts, setApts]    = useState([]);
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [tab, setTab] = useState('all');
+  const [apts, setApts] = useState([]);
   const [loading, setLoad] = useState(true);
-  const [error, setError]  = useState('');
-  const [busy, setBusy]    = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(null);
 
-  useEffect(()=>{ if(!user) navigate('/login'); },[user,navigate]);
+  useEffect(() => { if (!user) navigate('/login'); }, [user, navigate]);
 
-  const load = useCallback(async()=>{
-    setLoad(true); setError('');
+  const loadData = useCallback(async () => {
+    setLoad(true);
+    setError('');
     try {
-      const p = tab!=='all' ? { status:tab } : {};
+      const p = tab !== 'all' ? { status: tab } : {};
       const d = await getMyAppointments(p);
-      setApts(d.appointments||[]);
-    } catch(err){ setError(err.message); }
-    finally{ setLoad(false); }
-  },[tab]);
+      setApts(d.appointments || []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoad(false);
+    }
+  }, [tab]);
 
-  useEffect(()=>{ load(); },[load]);
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   async function doCancel(id) {
-    if(!window.confirm('Cancel this appointment?')) return;
+    if (!window.confirm('Are you sure you want to cancel this appointment?')) return;
     setBusy(id);
-    try { await cancelAppointment(id); load(); } catch(e){ alert(e.message); }
-    finally{ setBusy(null); }
+    try {
+      await cancelAppointment(id);
+      loadData();
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      setBusy(null);
+    }
   }
 
   return (
-    <div className="page-content">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">My Appointments</h1>
-          <p className="page-subtitle">View and manage your booked appointments</p>
+    <div className="container mx-auto p-6 space-y-8 animate-in fade-in duration-500">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="space-y-1">
+          <h1 className="text-4xl font-extrabold tracking-tight text-foreground">My Appointments</h1>
+          <p className="text-muted-foreground font-medium">View and manage your scheduled healthcare visits</p>
         </div>
-        <a href="/patient/doctors" className="btn btn-primary">+ New Appointment</a>
+        <Link to="/patient/doctors">
+          <Button size="lg" className="rounded-2xl px-8 shadow-lg hover:shadow-xl transition-all h-14 text-lg font-bold group">
+            <Plus className="mr-2 w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
+            New Appointment
+          </Button>
+        </Link>
       </div>
 
-      <div className="tabs">
-        {TABS.map(t=>(
-          <button key={t} className={`tab-btn ${tab===t?'active':''}`} onClick={()=>setTab(t)}>
-            {t[0].toUpperCase()+t.slice(1)}
+      {/* Tabs */}
+      <div className="flex p-1 bg-slate-100 rounded-2xl border border-slate-200 overflow-x-auto no-scrollbar max-w-fit">
+        {TABS.map(t => (
+          <button
+            key={t}
+            className={`px-6 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
+              tab === t 
+                ? 'bg-white text-primary shadow-sm' 
+                : 'text-slate-500 hover:text-slate-700 hover:bg-white/50'
+            }`}
+            onClick={() => setTab(t)}
+          >
+            {t.charAt(0).toUpperCase() + t.slice(1)}
           </button>
         ))}
       </div>
 
-      {error  && <div className="alert alert-error">{error}</div>}
-      {loading && <div className="spinner-wrap"><div className="spinner"/></div>}
+      {error && (
+        <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-2xl flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-destructive shrink-0" />
+          <p className="text-sm font-bold text-destructive">{error}</p>
+        </div>
+      )}
 
-      {!loading && !error && (<>
-        {apts.length===0
-          ? <div className="empty-state"><div className="empty-icon">📅</div><div className="empty-title">No {tab!=='all'?tab:''} appointments</div><div className="empty-desc">Book an appointment from <a href="/patient/doctors" style={{color:'var(--teal)'}}>Find Doctors</a>.</div></div>
-          : <div style={{display:'flex',flexDirection:'column',gap:14}}>
-              {apts.map(apt=>(
-                <div key={apt.id} className="card" style={{display:'flex',alignItems:'center',gap:16,padding:'18px 22px',flexWrap:'wrap'}}>
-                  {/* Date block */}
-                  <div style={{background:'var(--teal)',color:'#fff',borderRadius:'var(--r)',padding:'10px 14px',textAlign:'center',flexShrink:0,minWidth:52}}>
-                    <div style={{fontSize:24,fontWeight:800,fontFamily:'var(--font-display)',lineHeight:1}}>{new Date(apt.appointmentDate).getDate()}</div>
-                    <div style={{fontSize:10,textTransform:'uppercase',fontWeight:700,opacity:.85}}>{new Date(apt.appointmentDate).toLocaleDateString('en-US',{month:'short'})}</div>
-                    <div style={{fontSize:11,marginTop:3,opacity:.8}}>{apt.appointmentTime}</div>
+      {loading ? (
+        <div className="flex h-64 items-center justify-center">
+          <Loader2 className="w-10 h-10 text-primary animate-spin" />
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {apts.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-24 bg-white rounded-[2rem] border-2 border-dashed border-slate-200 text-center">
+              <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center text-slate-300 mb-4">
+                <CalendarDays className="w-10 h-10" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900">No {tab !== 'all' ? tab : ''} appointments</h3>
+              <p className="text-slate-500 font-medium mb-6">You haven't booked any appointments in this category.</p>
+              <Link to="/patient/doctors">
+                <Button variant="outline" className="rounded-xl font-bold">Find a Doctor</Button>
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4">
+              {apts.map(apt => (
+                <Card key={apt.id} className="group overflow-hidden border-none shadow-sm hover:shadow-md transition-all rounded-[1.5rem] bg-white">
+                  <div className="flex flex-col md:flex-row items-center p-6 gap-6">
+                    {/* Date Block */}
+                    <div className="w-16 h-20 rounded-2xl bg-primary flex flex-col items-center justify-center text-white shadow-lg shadow-primary/20 shrink-0 group-hover:scale-105 transition-transform">
+                      <span className="text-2xl font-extrabold leading-none">{new Date(apt.appointmentDate).getDate()}</span>
+                      <span className="text-[10px] font-extrabold uppercase tracking-widest mt-1 opacity-80">{new Date(apt.appointmentDate).toLocaleDateString('en-US', { month: 'short' })}</span>
+                      <div className="mt-2 w-full border-t border-white/20 pt-1 text-[9px] font-bold">{apt.appointmentTime}</div>
+                    </div>
+                    
+                    {/* Info */}
+                    <div className="flex-1 min-w-0 text-center md:text-left space-y-1">
+                      <div className="flex flex-col md:flex-row md:items-center gap-2">
+                        <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors truncate">
+                          Dr. {apt.doctor?.firstName} {apt.doctor?.lastName}
+                        </h3>
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider w-fit mx-auto md:mx-0 ${
+                          apt.status === 'confirmed' ? 'bg-primary/10 text-primary' : 
+                          apt.status === 'pending' ? 'bg-amber-100 text-amber-700' :
+                          apt.status === 'completed' ? 'bg-emerald-100 text-emerald-700' :
+                          'bg-slate-100 text-slate-500'
+                        }`}>
+                          {apt.status}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 text-sm text-muted-foreground font-medium">
+                        <span className="flex items-center gap-1.5 text-primary font-bold"><Stethoscope className="w-4 h-4 text-primary/50" /> {apt.doctor?.specialization}</span>
+                        <span className="flex items-center gap-1.5"><FileText className="w-4 h-4 text-primary/50" /> {apt.reason}</span>
+                      </div>
+                      <div className="text-xs text-muted-foreground pt-1">{fmtDate(apt.appointmentDate)}</div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex flex-col items-end gap-2 shrink-0">
+                      {['pending', 'confirmed'].includes(apt.status) ? (
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="rounded-xl h-10 px-6 font-bold text-destructive hover:bg-destructive/10"
+                          onClick={() => doCancel(apt.id)}
+                          disabled={busy === apt.id}
+                        >
+                          {busy === apt.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4 mr-1.5" />}
+                          Cancel
+                        </Button>
+                      ) : apt.status === 'completed' ? (
+                        <Button variant="ghost" size="sm" className="rounded-xl h-10 px-6 font-bold text-emerald-600 hover:bg-emerald-50">
+                          View Notes
+                        </Button>
+                      ) : null}
+                    </div>
                   </div>
-                  {/* Info */}
-                  <div style={{flex:1,minWidth:0}}>
-                    {apt.doctor && <div style={{fontSize:15,fontWeight:700,fontFamily:'var(--font-display)'}}> Dr. {apt.doctor.firstName} {apt.doctor.lastName}</div>}
-                    {apt.doctor && <div style={{fontSize:12,color:'var(--teal)',margin:'2px 0'}}>🩺 {apt.doctor.specialization}</div>}
-                    <div style={{fontSize:13,color:'var(--text-muted)'}}>📝 {apt.reason}</div>
-                    <div style={{fontSize:12,color:'var(--text-faint)',marginTop:3}}>📅 {fmtDate(apt.appointmentDate)}</div>
-                  </div>
-                  {/* Actions */}
-                  <div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:8,flexShrink:0}}>
-                    <span className={`badge badge-${apt.status}`}>{apt.status}</span>
-                    {['pending','confirmed'].includes(apt.status) && (
-                      <button className="btn btn-danger btn-sm" onClick={()=>doCancel(apt.id)} disabled={busy===apt.id}>
-                        {busy===apt.id?'…':'Cancel'}
-                      </button>
-                    )}
-                  </div>
-                </div>
+                </Card>
               ))}
             </div>
-        }
-      </>)}
+          )}
+        </div>
+      )}
     </div>
   );
 }

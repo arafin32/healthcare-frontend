@@ -1,14 +1,30 @@
 // src/components/ui/Avatar.jsx
-import * as React from "react";
+import React from "react";
+import * as AvatarPrimitive from "@radix-ui/react-avatar";
 
-export const Avatar = ({ children, className }) => {
+export function Avatar({ className = "", ...props }) {
   return (
-    <div className={`rounded-full bg-gray-200 flex items-center justify-center ${className}`}>
-      {children}
-    </div>
+    <AvatarPrimitive.Root
+      className={`relative flex h-10 w-10 shrink-0 overflow-hidden rounded-full ${className}`}
+      {...props}
+    />
   );
-};
+}
 
-export const AvatarFallback = ({ children }) => {
-  return <span className="text-gray-700 font-semibold">{children}</span>;
-};
+export function AvatarImage({ className = "", ...props }) {
+  return (
+    <AvatarPrimitive.Image
+      className={`aspect-square h-full w-full ${className}`}
+      {...props}
+    />
+  );
+}
+
+export function AvatarFallback({ className = "", ...props }) {
+  return (
+    <AvatarPrimitive.Fallback
+      className={`flex h-full w-full items-center justify-center rounded-full bg-muted ${className}`}
+      {...props}
+    />
+  );
+}

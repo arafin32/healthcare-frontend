@@ -2,6 +2,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { Loader2 } from 'lucide-react';
 
 // Layout
 import Navbar from './components/Navbar';
@@ -36,18 +37,21 @@ import AdminAnalytics from './pages/admin/AdminAnalytics';
 
 /* ─── Route guards ─── */
 
-// Requires login
-function RequireAuth({ children }) {
-  const { user, loading } = useAuth();
-  if (loading) return <div className="spinner-wrap" style={{minHeight:'100vh'}}><div className="spinner"/></div>;
-  if (!user)   return <Navigate to="/login" replace />;
-  return children;
+function PageLoader() {
+  return (
+    <div className="flex h-screen w-full items-center justify-center bg-slate-50">
+      <div className="flex flex-col items-center gap-4">
+        <Loader2 className="h-12 w-12 text-primary animate-spin" />
+        <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">Loading HealthCare+</p>
+      </div>
+    </div>
+  );
 }
 
 // Requires specific role
 function RequireRole({ role, children }) {
   const { user, loading } = useAuth();
-  if (loading) return <div className="spinner-wrap" style={{minHeight:'100vh'}}><div className="spinner"/></div>;
+  if (loading) return <PageLoader />;
   if (!user)             return <Navigate to="/login" replace />;
   if (user.role !== role) return <Navigate to={`/${user.role}/dashboard`} replace />;
   return children;
@@ -57,9 +61,9 @@ function RequireRole({ role, children }) {
 function DashboardLayout({ role, children }) {
   return (
     <RequireRole role={role}>
-      <div className="app-shell has-navbar">
+      <div className="min-h-screen bg-slate-50 pt-16">
         <Navbar />
-        <main className="main-content">
+        <main className="animate-in fade-in duration-500">
           {children}
         </main>
       </div>

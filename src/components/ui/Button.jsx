@@ -1,15 +1,39 @@
-// src/components/ui/button.jsx
+// src/components/ui/Button.jsx
 import React from "react";
 
-export function Button({ children, variant = "default", className = "", ...props }) {
-  const baseClass = "px-4 py-2 rounded font-medium";
-  const variantClass =
-    variant === "outline"
-      ? "bg-transparent border border-gray-400 text-gray-800 hover:bg-gray-100"
-      : "bg-blue-600 text-white hover:bg-blue-700";
+export function Button({ 
+  children, 
+  variant = "default", 
+  size = "default",
+  className = "", 
+  ...props 
+}) {
+  const baseStyles = "inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50";
+  
+  const variants = {
+    default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm",
+    destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-sm",
+    outline: "border border-input bg-background hover:bg-accent hover:text-accent-foreground shadow-sm",
+    secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+    ghost: "hover:bg-accent hover:text-accent-foreground",
+    link: "text-primary underline-offset-4 hover:underline",
+  };
+
+  const sizes = {
+    default: "h-10 px-4 py-2",
+    sm: "h-9 rounded-md px-3",
+    lg: "h-11 rounded-md px-8",
+    icon: "h-10 w-10",
+  };
+
+  const variantClass = variants[variant] || variants.default;
+  const sizeClass = sizes[size] || sizes.default;
 
   return (
-    <button className={`${baseClass} ${variantClass} ${className}`} {...props}>
+    <button 
+      className={`${baseStyles} ${variantClass} ${sizeClass} ${className}`} 
+      {...props}
+    >
       {children}
     </button>
   );
